@@ -1,0 +1,6 @@
+# Dependencias de Python
+# (Este proyecto no necesita dependencias externas, pero este archivo es buena práctica)
+
+# Si necesitaras bibliotecas, las añadirías aquí, por ejemplo:
+# requests==2.31.0
+# flask==3.0.0

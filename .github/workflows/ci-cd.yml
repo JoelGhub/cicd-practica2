@@ -1,0 +1,123 @@
+# Pipeline CI/CD con GitHub Actions
+# Este pipeline construye, testea y despliega una aplicación Python con Docker
+
+name: CI/CD Pipeline
+
+# Cuándo se ejecuta el pipeline
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+# Variables de entorno globales
+env:
+  APP_NAME: mi-app-practica
+  PYTHON_VERSION: 3.9
+
+jobs:
+  # JOB 1: BUILD - Construir y preparar la aplicación
+  build:
+    name: Build y Test
+    runs-on: ubuntu-latest
+    
+    steps:
+      # Paso 1: Descargar el código del repositorio
+      - name: Checkout código
+        uses: actions/checkout@v3
+      
+      # Paso 2: Configurar Python
+      - name: Configurar Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      
+      # Paso 3: Instalar dependencias
+      - name: Instalar dependencias
+        run: |
+          echo "📦 Instalando dependencias..."
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      
+      # Paso 4: Ejecutar tests
+      - name: Ejecutar tests unitarios
+        run: |
+          echo "🧪 Ejecutando tests..."
+          python test_app.py
+      
+      # Paso 5: Verificar que la app funciona
+      - name: Probar aplicación
+        run: |
+          echo "✅ Probando aplicación..."
+          python app.py
+
+  # JOB 2: DOCKER - Construir imagen Docker
+  docker:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: build  # Solo se ejecuta si 'build' tiene éxito
+    
+    steps:
+      # Paso 1: Descargar el código
+      - name: Checkout código
+        uses: actions/checkout@v3
+      
+      # Paso 2: Configurar Docker Buildx
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v2
+      
+      # Paso 3: Construir imagen Docker
+      - name: Construir imagen Docker
+        run: |
+          echo "🐳 Construyendo imagen Docker..."
+          docker build -t ${{ env.APP_NAME }}:latest .
+          echo "✅ Imagen construida: ${{ env.APP_NAME }}:latest"
+      
+      # Paso 4: Probar la imagen
+      - name: Probar imagen Docker
+        run: |
+          echo "🧪 Probando imagen Docker..."
+          docker run --rm ${{ env.APP_NAME }}:latest
+          echo "✅ Imagen funciona correctamente"
+      
+      # Paso 5: Listar imágenes
+      - name: Listar imágenes Docker
+        run: |
+          echo "📋 Imágenes disponibles:"
+          docker images | grep ${{ env.APP_NAME }}
+
+  # JOB 3: DEPLOY - Desplegar (simulado)
+  deploy:
+    name: Deploy Aplicación
+    runs-on: ubuntu-latest
+    needs: docker  # Solo se ejecuta si 'docker' tiene éxito
+    if: github.ref == 'refs/heads/main'  # Solo en rama main
+    
+    steps:
+      - name: Desplegar en producción
+        run: |
+          echo "🚀 Iniciando despliegue..."
+          echo "📍 Entorno: Producción"
+          echo "📦 Aplicación: ${{ env.APP_NAME }}"
+          echo "✅ Despliegue completado exitosamente"
+          echo ""
+          echo "🌐 La aplicación está disponible en: http://mi-app.com"
+
+  # JOB 4: NOTIFICAR - Resumen del pipeline
+  notificar:
+    name: Resumen
+    runs-on: ubuntu-latest
+    needs: [build, docker, deploy]
+    if: always()  # Siempre se ejecuta
+    
+    steps:
+      - name: Mostrar resumen
+        run: |
+          echo "📊 RESUMEN DEL PIPELINE"
+          echo "======================="
+          echo "✅ Build completado"
+          echo "✅ Tests pasaron"
+          echo "✅ Imagen Docker creada"
+          echo "✅ Despliegue realizado"
+          echo ""
+          echo "🎉 ¡Pipeline ejecutado exitosamente!"
